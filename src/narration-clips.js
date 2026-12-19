@@ -2,7 +2,7 @@ import { bonusClips } from './bonus-game.js';
 import { gardenWords, gardenNumbers, gardenMath, gardenWelcome, gardenWordsComplete, gardenNumbersComplete, gardenWordIntro, gardenWordSuccess, gardenLetterIntro, gardenNumberIntro, gardenNumberReady, gardenNumberSuccess, gardenMathIntro, gardenMathCount, gardenMathSuccess, gardenTryAgain, gardenAnswerPrompt } from './garden-curriculum.js';
 import { numbers, mathExercises, numberIntro, numberReady, numberSuccess, mathIntro, mathCountPrompt, mathSuccess, mathTryAgain, mathAnswerPrompt } from './math-curriculum.js';
 import { letters, words, letterIntro, letterSuccess, wordSuccess, tracingHint, buildHint, wordReady, wordFeedback, wordBuildIntro, wordOrderHint, wordLockedHint } from './curriculum.js';
-export const voicePreview = 'שלום חברים! בואו נצא להרפתקה באי האותיות. כל אות היא קצת קסם!';
+export const voicePreview = 'שלום חברים! בואו נצא להרפתקה באי האותיות והמספרים. כל אות היא קצת קסם!';
 const clips = [
   ...bonusClips,
   ...letters.flatMap(letter => [
@@ -53,7 +53,7 @@ const clips = [
   { id:'word-locked-hint',text:wordLockedHint },
   { id:'build-hint', text:buildHint },
   { id:'word-ready', text:wordReady },
-  { id:'voice-preview', text:voicePreview },
+  { id:'voice-preview-numbers', text:voicePreview },
 ];
 
 export const narrationClips = clips.filter((clip,index)=>clips.findIndex(other=>other.text===clip.text)===index);

@@ -1,4 +1,4 @@
-# אי האותיות · Letter Quest
+# אי האותיות והמספרים · Letter Quest
 
 A Hebrew-first learning adventure for ages 4–6, built for iPad, Apple Pencil, touch, and mouse.
 
@@ -10,13 +10,13 @@ A Hebrew-first learning adventure for ages 4–6, built for iPad, Apple Pencil, 
 
 - **גינת הפרפרים:** two immediately available garden quests. Learn זחל, עלה, כנף, פרפר, נמלה, and דבורה: practise missing letters inside the quest, drag the word together, then trace it. Each completed word grows a flower; the letter practice also earns existing alphabet rewards. Count and trace 0–10 with caterpillars, butterflies and ladybugs, then optionally try six butterfly addition/subtraction activities within five. Completing all eleven numbers reveals a butterfly. Friendly local SVG illustrations; the garden excludes cockroaches.
 
-Two explorer profiles save their own completed letters, words, numbers, exercises, garden rewards, and voice choice. Original POC progress migrates automatically. Replaying a lesson never duplicates its reward. The collection’s **ניקוי האוסף** button opens a confirmation naming the selected explorer. Confirming resets that explorer’s progress in all adventures including both garden quests, while preserving their voice choice and the other explorer’s progress. Cancel or Escape closes the prompt without clearing anything.
+Keep the two original explorers or use the profile button → **פרופיל חדש** to create more with a name and an animal, insect, or flower icon. Profiles save their own completed letters, words, numbers, exercises, garden rewards, and voice choice. Original POC progress migrates automatically. Replaying a lesson never duplicates its reward. The collection’s **ניקוי האוסף** button opens a confirmation naming the selected explorer. Confirming resets that explorer’s progress in all adventures including both garden quests, while preserving their voice choice and the other explorer’s progress. Cancel or Escape closes the prompt without clearing anything.
 
 ## Bonus playground
 
-Each completed letter, whole word, number, or arithmetic exercise offers **למשחק הבונוס**, including garden preparation letters and repeated practice. Learning rewards are saved first; the existing next-task button skips the playground. Each task attempt permits one round.
+Each completed letter, whole word, number, or arithmetic exercise offers **למשחק הבונוס**, including garden preparation letters and repeated practice. Learning rewards are saved first; the existing next-task button skips the playground. Each task attempt permits one bonus session, with retries after a runner collision.
 
-Twenty-five-second rounds alternate per explorer during the current session: **קופצים בגינה** (tap to jump and collect leaves) and **חברים מעופפים** (tap butterflies and ladybugs). No lost lives or passing score. Pause, finish early, or return to the same celebration when done. Switching apps pauses the round. Reduced-motion mode keeps insects stationary and rewards discrete jumps without scrolling. Instructions ship as Hebrew recordings for all four voices.
+Twenty-five-second rounds alternate per explorer during the current session: **קופצים בגינה** (tap to jump and collect leaves) and **חברים מעופפים** (tap butterflies and ladybugs). Touching a log ends the runner round with a Hebrew explanation and a retry button. Leaves disappear and award a point when the caterpillar touches them. There is no passing score. Pause, finish early, or return to the same celebration when done. Switching apps pauses the round. Reduced-motion mode keeps insects stationary and rewards discrete jumps without scrolling. Instructions ship as Hebrew recordings for all four voices.
 
 ## Run locally and open on iPad
 
@@ -27,7 +27,7 @@ npm run dev -- --port 5180 --strictPort
 
 Open the **Network** URL printed by Vite in iPad Safari on the same Wi-Fi. The Mac must stay awake and the server must remain running. A changing local IP address will change that URL.
 
-In Safari choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and name it אי האותיות. The project includes an app manifest, PNG icons, an Apple touch icon, and standalone settings. No Apple developer account is required. This installation opens the game's website; it does not remove the need for hosting.
+In Safari choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and name it אי האותיות והמספרים. The project includes an app manifest, PNG icons, an Apple touch icon, and standalone settings. No Apple developer account is required. This installation opens the game's website; it does not remove the need for hosting.
 
 ## Deploy to GitHub Pages
 

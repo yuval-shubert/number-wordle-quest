@@ -1,3 +1,4 @@
+import { ProfilePicker } from './ProfilePicker';
 import { BonusProvider, BonusReward } from './BonusReward';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -6,7 +7,7 @@ import { createHebrewNarrator } from './narration.js';
 import { voices, defaultVoice, isVoice, readVoicePreferences } from './voices.js';
 import { voicePreview } from './narration-clips.js';
 import { letters, words, groups, letterByChar, missingLetters, composeWordStrokes, letterIntro, letterSuccess, wordSuccess, tracingHint, wordBuildIntro, wordLockedHint } from './curriculum.js';
-import { awardLesson, freshProfiles, loadProfiles, progressKey, clearProfileProgress } from './progress.js';
+import { awardLesson, freshProfiles, loadProfiles, progressKey, clearProfileProgress, createProfile } from './progress.js';
 import { Island } from './Island';
 import { Tracing } from './TraceBoard';
 import { WordBuilder } from './WordBuilder';
@@ -22,7 +23,7 @@ const narrator=createHebrewNarrator(new Audio());
 function App() {
   const [profiles,setProfiles]=useState<Profile[]>(()=>{try{return loadProfiles(localStorage);}catch{return freshProfiles();}});
   const [profile,setProfile]=useState(0);
-  const [voicePreferences,setVoicePreferences]=useState<string[]>(()=>{try{return readVoicePreferences(localStorage);}catch{return [defaultVoice,defaultVoice];}});
+  const [voicePreferences,setVoicePreferences]=useState<string[]>(()=>{try{return readVoicePreferences(localStorage,profiles.length);}catch{return profiles.map(()=>defaultVoice);}});
   const [sound,setSound]=useState(true);
   const [voiceUnavailable,setVoiceUnavailable]=useState(false);
   const [storageWarning,setStorageWarning]=useState(false);
@@ -41,7 +42,7 @@ function App() {
   const [lockedWord,setLockedWord]=useState<string|null>(null);
   const practice=useRef<HTMLElement>(null);
   const requirements=useRef<HTMLDivElement>(null);
-  const current=profiles[profile], voice=voicePreferences[profile];
+  const current=profiles[profile], voice=voicePreferences[profile]??defaultVoice;
   const activeLetter=lesson?.kind==='letter'?letters.find(l=>l.id===lesson.id):undefined;
   const activeWord=lesson?.kind==='word'?words.find(w=>w.id===lesson.id):undefined;
   const activeName=activeLetter?.name||activeWord?.pointed||'';
@@ -61,7 +62,7 @@ function App() {
   function chooseVoice(id:string) {
     if(!isVoice(id))return;
     narrator.cancel();
-    const updated=voicePreferences.map((v,i)=>i===profile?id:v);setVoicePreferences(updated);
+    const updated=profiles.map((_,i)=>i===profile?id:(voicePreferences[i]??defaultVoice));setVoicePreferences(updated);
     try{localStorage.setItem('letter-quest-voices-v1',JSON.stringify(updated));}catch{setStorageWarning(true);}
     if(sound)playNarration(voicePreview,id);
   }
@@ -74,6 +75,19 @@ function App() {
     const word=words.find(w=>w.id===id);if(!word)return;
     if(missingLetters(word,current.done).length) {narrator.cancel();setLockedWord(id);speak(wordLockedHint);return;}
     setLesson({kind:'word',id});setStage('build');setWon(false);setLockedWord(null);setAdventure('words');setWordLength(word.text.length);setAttempt(n=>n+1);speak(wordBuildIntro(word));
+  }
+  function selectProfile(index:number) {
+    narrator.cancel();setProfile(index);setLesson(null);setWon(false);setLockedWord(null);setVoiceUnavailable(false);
+  }
+  function addProfile(name:string,icon:string) {
+    const created=createProfile(name,icon);
+    if(!created)return 'בחרו סמל והקלידו שם באורך של עד 24 תווים.';
+    const updated=[...profiles,created];
+    try{localStorage.setItem(progressKey,JSON.stringify(updated));}
+    catch{return 'לא הצלחנו לשמור את הפרופיל. נסו שוב.';}
+    setProfiles(updated);setVoicePreferences(profiles.map((_,i)=>voicePreferences[i]??defaultVoice).concat(defaultVoice));
+    selectProfile(updated.length-1);setStorageWarning(false);
+    return null;
   }
   function requestClearCollection() {
     narrator.cancel();setClearError('');setClearTarget(profile);clearDialog.current?.showModal();
@@ -114,11 +128,11 @@ function App() {
   const stars=current.done.length+current.words.length+current.numbers.length+current.math.length+current.gardenWords.length+current.gardenNumbers.length+current.gardenMath.length;
   return <BonusProvider child={profile} onSpeak={speak} onStop={()=>narrator.cancel()}><div className="app" dir="rtl">
     <header>
-      <button className="brand brand-button" onClick={()=>home()} aria-label="אי האותיות, חזרה למפה"><span className="brand-mark">א<span>✦</span></span><span>אי האותיות<small>הרפתקה קטנה, קסם גדול</small></span></button>
+      <button className="brand brand-button" onClick={()=>home()} aria-label="אי האותיות והמספרים, חזרה למפה"><span className="brand-mark">א<span>✦</span></span><span>אי האותיות והמספרים<small>הרפתקה קטנה, קסם גדול</small></span></button>
       <div className="header-actions">
         <div className="voice-picker"><label htmlFor="narrator-voice">הקול שלנו</label><div className="voice-picker-controls"><select id="narrator-voice" value={voice} onChange={e=>chooseVoice(e.target.value)}>{voices.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select><button className="voice-preview" aria-label="שמיעת דוגמה של הקול שנבחר" onClick={()=>{setSound(true);playNarration(voicePreview);}}>▷</button></div></div>
         <button className="sound-button" onClick={()=>{setSound(!sound);if(sound)narrator.cancel();}} aria-label={sound?'כיבוי קול':'הפעלת קול'} aria-pressed={sound}>{sound?'♫':'♪'}<span>{sound?'הקול פועל':'ללא קול'}</span></button>
-        <button className="profile" onClick={()=>{narrator.cancel();setProfile(1-profile);setLesson(null);setWon(false);setLockedWord(null);setVoiceUnavailable(false);}} title="החלפת חוקר"><span>{current.icon}</span>{current.name}<span className="switch">⌄</span></button>
+        <ProfilePicker profiles={profiles} selected={profile} onSelect={selectProfile} onCreate={addProfile} onOpen={()=>narrator.cancel()}/>
       </div>
     </header>
     <main>
@@ -152,7 +166,7 @@ function App() {
       </section>}
       {voiceUnavailable&&sound&&<p role="status" className="storage-warning">לא הצלחנו לנגן את הקול. בדקו שהקול במכשיר פועל ולחצו שוב על כפתור ההשמעה.</p>}
       {storageWarning&&<p role="status" className="storage-warning">המשחק עובד, אבל הדפדפן לא מאפשר לשמור התקדמות כרגע.</p>}
-      <details className="install-tip"><summary>📲 אי האותיות במסך הבית של האייפד</summary><p>פתחו את המשחק ב־Safari, לחצו על שיתוף, בחרו ״הוסף למסך הבית״ והפעילו ״פתח כיישום אינטרנט״ אם האפשרות מופיעה. בפעם הבאה תוכלו להיכנס ישר דרך הסמל של אי האותיות.</p></details>
+      <details className="install-tip"><summary>📲 אי האותיות והמספרים במסך הבית של האייפד</summary><p>פתחו את המשחק ב־Safari, לחצו על שיתוף, בחרו ״הוסף למסך הבית״ והפעילו ״פתח כיישום אינטרנט״ אם האפשרות מופיעה. בפעם הבאה תוכלו להיכנס ישר דרך הסמל של אי האותיות והמספרים.</p></details>
       <footer><span>נוצר בשביל ידיים קטנות ודמיון גדול <span className="heart">♡</span></span><span>אותיות · מילים · מספרים · אי אחד מלא קסם</span></footer>
     </main>
     <dialog ref={clearDialog} className="clear-dialog" aria-labelledby="clear-collection-title" aria-describedby="clear-collection-description" onClose={()=>setClearTarget(null)}>

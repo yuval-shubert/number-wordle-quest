@@ -1,33 +1,52 @@
 export const bonusMessages = {
   runner: 'בואו נקפוץ בגינה! נוגעים בכפתור כדי לקפוץ מעל הענפים ולאסוף עלים.',
   insects: 'בואו נעזור לחברים להגיע לפרחים! נוגעים בפרפרים ובחיפושיות.',
+  failed: 'אופס, נתקלנו בענף! בפעם הבאה נקפוץ קצת לפניו. בואו ננסה שוב!',
   done: 'איזה יופי! עזרתם לחברים בגינה. עכשיו אפשר להמשיך בהרפתקה.',
 };
 export const bonusClips = Object.entries(bonusMessages).map(([id,text])=>({id:`bonus-${id}`,text}));
 export function createBonusGame(kind) {
-  return {kind,time:0,score:0,jump:0,cooldown:0,nextId:3,targets:[0,1,2].map(id=>({id,x:22+id*29,y:25+(id%2)*28})),obstacle:110,leaf:75};
+  return {kind,time:0,score:0,jump:0,failed:false,leafCollected:false,collectedFor:0,nextId:3,targets:[0,1,2].map(id=>({id,x:22+id*29,y:25+(id%2)*28})),obstacle:960,leaf:960};
 }
 export function tapBonusTarget(state,id) {
-  if(state.time>=25||!state.targets.some(t=>t.id===id))return state;
+  if(state.failed||state.time>=25||!state.targets.some(t=>t.id===id))return state;
   return {...state,score:state.score+1,targets:state.targets.filter(t=>t.id!==id)};
 }
 export function jumpBonus(state,reduced=false) {
-  return state.time>=25||state.jump>0?state:{...state,jump:0.95,score:state.score+(reduced?1:0)};
+  return state.failed||state.time>=25||state.jump>0?state:{...state,jump:1.15,score:state.score+(reduced?1:0)};
+}
+// The scene renders these exact coordinates inside a shared SVG viewBox.
+// Insets exclude thin antennae and the transparent space around the artwork.
+export const runnerScene = { width:1000, height:400, ground:315, speed:220, jumpDuration:1.15 };
+export function runnerLayout(state,reduced=false) {
+  const lift=!reduced&&state.jump>0?Math.sin(state.jump/runnerScene.jumpDuration*Math.PI)*130:0;
+  const player={x:140,y:runnerScene.ground-120-lift,width:160,height:140};
+  return {
+    player,
+    body:{x:player.x+24,y:player.y+60,width:120,height:56},
+    log:{x:state.obstacle-24,y:runnerScene.ground-48,width:48,height:48},
+    leaf:{x:state.leaf-28,y:runnerScene.ground-162,width:56,height:48},
+  };
+}
+function overlaps(a,b,padding=0) {
+  return a.x+a.width+padding>=b.x&&a.x-padding<=b.x+b.width&&a.y+a.height+padding>=b.y&&a.y-padding<=b.y+b.height;
 }
 export function stepBonus(state,seconds,reduced=false) {
   const dt=Math.max(0,Math.min(seconds,0.05));
-  if(state.time>=25)return state;
-  let s={...state,time:Math.min(25,state.time+dt),jump:Math.max(0,state.jump-dt),cooldown:Math.max(0,state.cooldown-dt)};
+  if(state.failed||state.time>=25)return state;
+  let s={...state,time:Math.min(25,state.time+dt),jump:Math.max(0,state.jump-dt),collectedFor:Math.max(0,state.collectedFor-dt)};
   if(s.kind==='insects') {
     s.targets=state.targets.map(t=>({...t,y:reduced?t.y:Math.max(15,Math.min(70,t.y+Math.sin(s.time+t.id)*dt*5))}));
     if(s.targets.length<3) {s.targets=[...s.targets,{id:s.nextId,x:18+(s.nextId*31)%65,y:20+(s.nextId*19)%48}];s.nextId++;}
   } else if(!reduced) {
-    const speed=s.cooldown>0?14:24;
-    s.obstacle-=dt*speed;s.leaf-=dt*speed;
-    if(state.obstacle>22&&s.obstacle<=22&&s.jump===0)s.cooldown=0.8;
-    if(state.leaf>22&&s.leaf<=22&&s.jump>0)s.score++;
-    if(s.obstacle< -8)s.obstacle=110;
-    if(s.leaf< -8)s.leaf=110;
+    s.obstacle-=dt*runnerScene.speed;s.leaf-=dt*runnerScene.speed;
+    const {body,log,leaf}=runnerLayout(s);
+    if(overlaps(body,log))return {...s,failed:true};
+    if(!s.leafCollected&&overlaps(body,leaf,10)) {
+      s.score++;s.leafCollected=true;s.collectedFor=.65;
+    }
+    if(s.obstacle< -80)s.obstacle=1030;
+    if(s.leaf< -80){s.leaf=1030;s.leafCollected=false;}
   }
   return s;
 }

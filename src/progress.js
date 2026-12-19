@@ -9,20 +9,30 @@ const knownMath = new Set(mathExercises.map(e => e.id));
 const knownGardenWords = new Set(gardenWords.map(w=>w.id));
 const knownGardenNumbers = new Set(gardenNumbers.map(n=>n.id));
 const knownGardenMath = new Set(gardenMath.map(e=>e.id));
+export const profileIcons = [
+  {icon:'🦋',label:'פרפר'}, {icon:'🐛',label:'זחל'}, {icon:'🐞',label:'חיפושית'},
+  {icon:'🦁',label:'אריה'}, {icon:'🐰',label:'ארנב'}, {icon:'🐱',label:'חתול'},
+  {icon:'🐶',label:'כלב'}, {icon:'🦊',label:'שועל'}, {icon:'🐼',label:'פנדה'},
+  {icon:'🦄',label:'חד קרן'}, {icon:'🌻',label:'חמנייה'}, {icon:'⭐',label:'כוכב'},
+];
+function emptyProfile(name,icon) {
+  return {name,icon,done:[],words:[],numbers:[],math:[],gardenWords:[],gardenNumbers:[],gardenMath:[]};
+}
+export function createProfile(name,icon) {
+  if(typeof name!=='string'||!name.trim()||name.trim().length>24||!profileIcons.some(item=>item.icon===icon))return null;
+  return emptyProfile(name.trim(),icon);
+}
 export function freshProfiles() {
-  return [
-    { name:'חוקר השמש', icon:'🦁', done:[], words:[], numbers:[], math:[], gardenWords:[], gardenNumbers:[], gardenMath:[] },
-    { name:'חוקרת הכוכבים', icon:'🐰', done:[], words:[], numbers:[], math:[], gardenWords:[], gardenNumbers:[], gardenMath:[] },
-  ];
+  return [emptyProfile('חוקר השמש','🦁'),emptyProfile('חוקרת הכוכבים','🐰')];
 }
 export function loadProfiles(storage) {
   const fresh = freshProfiles();
   try {
     const saved = JSON.parse(storage.getItem(progressKey) || storage.getItem('letter-quest-v1') || 'null');
-    if (!Array.isArray(saved) || saved.length !== 2) return fresh;
+    if (!Array.isArray(saved) || saved.length === 0) return fresh;
     return saved.map((profile,i) => ({
-      name:typeof profile?.name === 'string' ? profile.name : fresh[i].name,
-      icon:typeof profile?.icon === 'string' ? profile.icon : fresh[i].icon,
+      name:typeof profile?.name === 'string' && profile.name.trim() ? profile.name : (fresh[i]?.name??'חבר חדש'),
+      icon:typeof profile?.icon === 'string' && profile.icon ? profile.icon : (fresh[i]?.icon??'🦋'),
       done:[...new Set((Array.isArray(profile?.done) ? profile.done : [])
         .map(id => Number.isInteger(id) && id >= 0 && id < 3 ? letters[id].id : id)
         .filter(id => knownLetters.has(id)))],

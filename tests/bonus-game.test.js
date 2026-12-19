@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBonusGame, jumpBonus, tapBonusTarget, stepBonus, createBonusRotation, bonusClips } from '../src/bonus-game.js';
+import { createBonusGame, jumpBonus, tapBonusTarget, stepBonus, createBonusRotation, runnerLayout, bonusClips } from '../src/bonus-game.js';
 
 test('each insect scores once even when taps repeat before rendering',()=>{
   const start=createBonusGame('insects');
@@ -13,17 +13,71 @@ test('each insect scores once even when taps repeat before rendering',()=>{
   assert.equal(next.nextId,4);
   assert.equal(tapBonusTarget(next,0),next);
 });
-test('runner prevents repeated jumps while airborne and rewards a leaf crossing',()=>{
-  const jumping=jumpBonus({...createBonusGame('runner'),leaf:22.2});
-  assert.equal(jumpBonus(jumping),jumping);
-  assert.equal(stepBonus(jumping,.02).score,1);
-  assert.equal(stepBonus({...jumping,jump:0},.02).score,0);
+test('touching a visible leaf collects it immediately and only once',()=>{
+  const start={...createBonusGame('runner'),jump:.6,leaf:220,obstacle:900};
+  const collected=stepBonus(start,.02);
+  assert.equal(collected.score,1);
+  assert.equal(collected.leafCollected,true);
+  assert.ok(collected.collectedFor>0);
+  assert.equal(stepBonus(collected,.02).score,1);
+  assert.equal(jumpBonus(start),start);
 });
-test('a twig slows the runner without losing score or ending the round',()=>{
-  const bumped=stepBonus({...createBonusGame('runner'),score:4,obstacle:22.1},.02);
+test('crossing a leaf horizontally is insufficient when it is above or below the caterpillar',()=>{
+  for(const jump of [0,1.14]){
+    const next=stepBonus({...createBonusGame('runner'),jump,leaf:220,obstacle:900},.001);
+    assert.equal(next.score,0);
+    assert.equal(next.leafCollected,false);
+  }
+});
+test('a log collision ends the round and freezes score, movement, time, and input',()=>{
+  const bumped=stepBonus({...createBonusGame('runner'),score:4,obstacle:280},.02);
   assert.equal(bumped.score,4);
-  assert.ok(bumped.cooldown>0);
+  assert.equal(bumped.failed,true);
   assert.ok(bumped.time<25);
+  assert.equal(stepBonus(bumped,.05),bumped);
+  assert.equal(jumpBonus(bumped),bumped);
+  assert.equal(tapBonusTarget(bumped,0),bumped);
+  const retry=createBonusGame('runner');
+  assert.equal(retry.failed,false);
+  assert.equal(retry.score,0);
+  assert.equal(retry.time,0);
+});
+test('a properly timed jump clears a log and collects its leaf at common frame rates',()=>{
+  for(const dt of [1/60,1/30,1/20]){
+    let game=createBonusGame('runner'),jumped=false;
+    while(game.time<5&&!game.failed){
+      if(game.obstacle<=350&&!jumped){game=jumpBonus(game);jumped=true;}
+      game=stepBonus(game,dt);
+    }
+    assert.equal(game.failed,false,`safe jump at ${dt}s`);
+    assert.equal(game.score,1);
+  }
+});
+test('walking into a log and landing on it both fail',()=>{
+  for(const jumpAt of [0,450]){
+    let game=createBonusGame('runner'),jumped=false;
+    while(game.time<5&&!game.failed){
+      if(jumpAt&&game.obstacle<=jumpAt&&!jumped){game=jumpBonus(game);jumped=true;}
+      game=stepBonus(game,1/60);
+    }
+    assert.equal(game.failed,true);
+  }
+});
+test('a collected leaf reappears on the next pass and can be collected again',()=>{
+  const next=stepBonus({...createBonusGame('runner'),leaf:-79,obstacle:900,leafCollected:true,score:1},.02);
+  assert.equal(next.leafCollected,false);
+  assert.equal(next.leaf,1030);
+  const collected=stepBonus({...next,leaf:220,jump:.6},.02);
+  assert.equal(collected.score,2);
+});
+test('drawing and collision geometry share a single scene with a grounded caterpillar',()=>{
+  const state={...createBonusGame('runner'),leaf:220};
+  const ground=runnerLayout(state),air=runnerLayout({...state,jump:.575});
+  assert.equal(ground.player.y-air.player.y,130);
+  assert.equal(ground.body.y-air.body.y,130);
+  assert.ok(ground.body.y>ground.leaf.y+ground.leaf.height);
+  assert.ok(air.body.y<air.leaf.y+air.leaf.height);
+  assert.ok(air.body.y+air.body.height>=air.leaf.y);
 });
 test('round ends after 25 active seconds and ignores later actions',()=>{
   let game=createBonusGame('insects');
@@ -46,7 +100,7 @@ test('reduced motion keeps targets stationary and runner scenery still',()=>{
   }
 });
 test('bonus narration is registered with stable IDs and Hebrew text',()=>{
-  assert.deepEqual(bonusClips.map(c=>c.id),['bonus-runner','bonus-insects','bonus-done']);
+  assert.deepEqual(bonusClips.map(c=>c.id),['bonus-runner','bonus-insects','bonus-failed','bonus-done']);
   assert.ok(bonusClips.every(c=>/[א-ת]/u.test(c.text)));
 });
 
