@@ -1,4 +1,5 @@
 name: Deploy game to GitHub Pages
+run-name: "Deploy game to GitHub Pages · #${{ github.run_number }} · ${{ github.ref_name }}"
 
 on:
   push:
@@ -14,6 +15,7 @@ concurrency:
 
 jobs:
   build:
+    name: Build and test game
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,6 +44,7 @@ jobs:
           path: dist
 
   deploy:
+    name: Publish to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

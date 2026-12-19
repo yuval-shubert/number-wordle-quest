@@ -37,7 +37,7 @@ The repository `yuval-shubert/number-wordle-quest` is configured for:
 
 1. In GitHub, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. A public repository is required on GitHub Free.
 2. Commit and push the project changes to `main`.
-3. The **Deploy game to GitHub Pages** workflow tests the game, builds it, checks the repository URLs and audio, then publishes `dist`. Later pushes to `main` redeploy automatically; it can also be run from the Actions tab.
+3. The **Deploy game to GitHub Pages** workflow tests the game, builds it, checks the repository URLs and audio, then publishes `dist`. Every push to `main` redeploys automatically; it can also be run from the Actions tab. Runs are labeled **Deploy game to GitHub Pages · #<run number> · main**, with **Build and test game** followed by **Publish to GitHub Pages**. A local commit must be pushed before GitHub can deploy it; pushing multiple commits together starts one deployment for the latest commit.
 4. After the workflow succeeds, open the published URL in iPad Safari and add that address to the Home Screen.
 
 The workflow uses Node 24 and the bundled recordings. It never needs to download or run the speech model, and does not require a custom API token. Existing local voice and progress settings belong to the local website's origin; select a voice and start the hosted save on the new address.
