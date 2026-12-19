@@ -6,24 +6,25 @@ export const bonusMessages = {
 };
 export const bonusClips = Object.entries(bonusMessages).map(([id,text])=>({id:`bonus-${id}`,text}));
 export function createBonusGame(kind) {
-  return {kind,time:0,score:0,jump:0,failed:false,leafCollected:false,collectedFor:0,nextId:3,targets:[0,1,2].map(id=>({id,x:22+id*29,y:25+(id%2)*28})),obstacle:960,leaf:960};
+  return {kind,time:0,score:0,jump:0,failed:false,leafCollected:false,collectedFor:0,collectX:0,collectY:0,nextId:3,targets:[0,1,2].map(id=>({id,x:22+id*29,y:25+(id%2)*28})),obstacle:960,leaf:960};
 }
 export function tapBonusTarget(state,id) {
   if(state.failed||state.time>=25||!state.targets.some(t=>t.id===id))return state;
   return {...state,score:state.score+1,targets:state.targets.filter(t=>t.id!==id)};
 }
 export function jumpBonus(state,reduced=false) {
-  return state.failed||state.time>=25||state.jump>0?state:{...state,jump:1.15,score:state.score+(reduced?1:0)};
+  return state.failed||state.time>=25||state.jump>0?state:{...state,jump:1.15,score:state.score+(reduced?1:0),collectedFor:reduced?1.4:state.collectedFor,collectX:reduced?220:state.collectX,collectY:reduced?110:state.collectY};
 }
 // The scene renders these exact coordinates inside a shared SVG viewBox.
 // Insets exclude thin antennae and the transparent space around the artwork.
-export const runnerScene = { width:1000, height:400, ground:315, speed:220, jumpDuration:1.15 };
+export const runnerScene = { width:1000, height:400, ground:315, speed:220, jumpDuration:1.15, playerScale:.7 };
 export function runnerLayout(state,reduced=false) {
   const lift=!reduced&&state.jump>0?Math.sin(state.jump/runnerScene.jumpDuration*Math.PI)*130:0;
-  const player={x:140,y:runnerScene.ground-120-lift,width:160,height:140};
+  const scale=runnerScene.playerScale;
+  const player={x:220-80*scale,y:runnerScene.ground-120*scale-lift,width:160*scale,height:140*scale};
   return {
     player,
-    body:{x:player.x+24,y:player.y+60,width:120,height:56},
+    body:{x:player.x+24*scale,y:player.y+60*scale,width:120*scale,height:56*scale},
     log:{x:state.obstacle-24,y:runnerScene.ground-48,width:48,height:48},
     leaf:{x:state.leaf-28,y:runnerScene.ground-162,width:56,height:48},
   };
@@ -43,7 +44,7 @@ export function stepBonus(state,seconds,reduced=false) {
     const {body,log,leaf}=runnerLayout(s);
     if(overlaps(body,log))return {...s,failed:true};
     if(!s.leafCollected&&overlaps(body,leaf,10)) {
-      s.score++;s.leafCollected=true;s.collectedFor=.65;
+      s.score++;s.leafCollected=true;s.collectedFor=1.4;s.collectX=s.leaf;s.collectY=leaf.y;
     }
     if(s.obstacle< -80)s.obstacle=1030;
     if(s.leaf< -80){s.leaf=1030;s.leafCollected=false;}
