@@ -12,6 +12,12 @@ A Hebrew-first learning adventure for ages 4–6, built for iPad, Apple Pencil, 
 
 Two explorer profiles save their own completed letters, words, numbers, exercises, garden rewards, and voice choice. Original POC progress migrates automatically. Replaying a lesson never duplicates its reward. The collection’s **ניקוי האוסף** button opens a confirmation naming the selected explorer. Confirming resets that explorer’s progress in all adventures including both garden quests, while preserving their voice choice and the other explorer’s progress. Cancel or Escape closes the prompt without clearing anything.
 
+## Bonus playground
+
+Each completed letter, whole word, number, or arithmetic exercise offers **למשחק הבונוס**, including garden preparation letters and repeated practice. Learning rewards are saved first; the existing next-task button skips the playground. Each task attempt permits one round.
+
+Twenty-five-second rounds alternate per explorer during the current session: **קופצים בגינה** (tap to jump and collect leaves) and **חברים מעופפים** (tap butterflies and ladybugs). No lost lives or passing score. Pause, finish early, or return to the same celebration when done. Switching apps pauses the round. Reduced-motion mode keeps insects stationary and rewards discrete jumps without scrolling. Instructions ship as Hebrew recordings for all four voices.
+
 ## Run locally and open on iPad
 
 ```sh
