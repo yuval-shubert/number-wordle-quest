@@ -1,0 +1,5 @@
+import type { ReactNode } from 'react';
+export type CountingObjects={picture:ReactNode;label:string;plural:string;empty:string;place:string;departure:string;className?:string};
+export function ObjectBasket({total,offset=0,marked=[],removed=[],onTap,label,objects}:{total:number;offset?:number;marked?:number[];removed?:number[];onTap?:(id:number)=>void;label:string;objects:CountingObjects}) {
+  return <div className={`apple-basket ${objects.className||''}`} aria-label={label}>{total===0?<div className="empty-basket"><span aria-hidden="true">{objects.empty==='הסל ריק'?'🧺':'🌱'}</span><small>{objects.empty}</small></div>:Array.from({length:total},(_,i)=>i+offset).map(i=><button key={i} className={`apple ${marked.includes(i)?'apple-counted':''} ${removed.includes(i)?'apple-removed':''}`} disabled={!onTap||marked.includes(i)||removed.includes(i)} aria-label={`${objects.label} ${i+1}${removed.includes(i)?`, ${objects.departure}`:marked.includes(i)?', נספר':''}`} onClick={()=>onTap?.(i)}><span aria-hidden="true">{objects.picture}</span>{marked.includes(i)&&<small>{marked.indexOf(i)+1}</small>}{removed.includes(i)&&<b aria-hidden="true">↗</b>}</button>)}</div>;
+}
