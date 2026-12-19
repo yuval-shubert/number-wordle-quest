@@ -23,7 +23,32 @@ Open the **Network** URL printed by Vite in iPad Safari on the same Wi-Fi. The M
 
 In Safari choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and name it אי האותיות. The project includes an app manifest, PNG icons, an Apple touch icon, and standalone settings. No Apple developer account is required. This installation opens the game's website; it does not remove the need for hosting.
 
-For access without the Mac, deploy to HTTPS hosting such as Vercel: framework **Vite**, build command `npm run build`, output directory `dist`. No backend or environment variables are required. This project has not been deployed. There is currently no offline cache or service worker.
+## Deploy to GitHub Pages
+
+The repository `yuval-shubert/number-wordle-quest` is configured for:
+
+**https://yuval-shubert.github.io/number-wordle-quest/**
+
+1. In GitHub, open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. A public repository is required on GitHub Free.
+2. Commit and push the project changes to `main`.
+3. The **Deploy game to GitHub Pages** workflow tests the game, builds it, checks the repository URLs and audio, then publishes `dist`. Later pushes to `main` redeploy automatically; it can also be run from the Actions tab.
+4. After the workflow succeeds, open the published URL in iPad Safari and add that address to the Home Screen.
+
+The workflow uses Node 24 and the bundled recordings. It never needs to download or run the speech model, and does not require a custom API token. Existing local voice and progress settings belong to the local website's origin; select a voice and start the hosted save on the new address.
+
+To check the exact Pages build locally:
+
+```sh
+npm run build:pages
+npm run check:pages
+npm run preview:pages
+```
+
+Open the preview URL ending in `/number-wordle-quest/`. The Pages mode sets Vite's base URL to that repository path. The verifier checks HTML assets, the manifest's start URL and scope, icons, HTTP audio loading in all four voices, and byte-for-byte preservation of every recording. If the repository is renamed, update the path in `vite.config.js` and the verifier.
+
+Development (`npm run dev`) and the normal build (`npm run build`) still use `/`, so the app can also be deployed to Vercel or another root-based host with build command `npm run build` and output directory `dist`. No backend or runtime speech model is required. There is currently no offline cache or service worker.
+
+Setup follows the [Vite GitHub Pages deployment guide](https://vite.dev/guide/static-deploy.html#github-pages).
 
 ## Checks
 

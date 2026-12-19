@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
+    "build:pages": "tsc -b && vite build --mode github-pages",
     "preview": "vite preview --host 0.0.0.0",
+    "preview:pages": "vite preview --host 0.0.0.0 --mode github-pages",
+    "check:pages": "node scripts/check-pages-build.mjs",
     "test": "node --test tests/*.test.js",
     "voices:preview": ".local-tts/BlueTTS/.venv/bin/python scripts/generate-local-narration.py",
     "voices:apply": ".local-tts/BlueTTS/.venv/bin/python scripts/generate-local-narration.py --apply"

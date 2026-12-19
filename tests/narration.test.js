@@ -24,6 +24,21 @@ test('all prompts use the explicitly selected voice, including the original voic
     assert.equal(audio.src, `/audio/he/${folder}${clip.id}.m4a?v=garden-1`);
   }
 });
+test('all voices load from the GitHub Pages repository path', async () => {
+  const audio = { src: '', currentTime: 0, volume: 1, pause() {}, play: async () => {} };
+  const narrator = createHebrewNarrator(audio, '/number-wordle-quest/');
+  for (const voice of voices) for (const clip of narrationClips) {
+    const folder = voice.id === 'carmit' ? '' : `${voice.id}/`;
+    assert.equal(await narrator.speak(clip.text, voice.id), 'spoken');
+    assert.equal(audio.src, `/number-wordle-quest/audio/he/${folder}${clip.id}.m4a?v=garden-1`);
+  }
+});
+test('deployment paths work with or without a trailing slash', async () => {
+  const audio = { src: '', currentTime: 0, volume: 1, pause() {}, play: async () => {} };
+  const narrator = createHebrewNarrator(audio, '/number-wordle-quest');
+  await narrator.speak(narrationClips[0].text);
+  assert.equal(audio.src, `/number-wordle-quest/audio/he/noa/${narrationClips[0].id}.m4a?v=garden-1`);
+});
 test('new games default to Noa and invalid voices cannot play arbitrary paths', async () => {
   const { audio, narrator } = setup();
   await narrator.speak(narrationClips[0].text);
