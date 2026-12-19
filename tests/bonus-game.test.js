@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBonusGame, jumpBonus, tapBonusTarget, stepBonus, createBonusRotation, runnerLayout, bonusClips } from '../src/bonus-game.js';
+import { createBonusGame, jumpBonus, tapBonusTarget, stepBonus, createBonusRotation, createBonusOffer, canOpenBonusOffer, openBonusOffer, closeBonusOffer, insectGoal, insectFlight, bonusFinished, runnerSpeed, runnerLayout, bonusClips } from '../src/bonus-game.js';
 
 test('each insect scores once even when taps repeat before rendering',()=>{
   const start=createBonusGame('insects');
@@ -100,7 +100,7 @@ test('reduced motion keeps targets stationary and runner scenery still',()=>{
   }
 });
 test('bonus narration is registered with stable IDs and Hebrew text',()=>{
-  assert.deepEqual(bonusClips.map(c=>c.id),['bonus-runner','bonus-insects','bonus-failed','bonus-done']);
+  assert.deepEqual(bonusClips.map(c=>c.id),['bonus-runner','bonus-insects-flowers','bonus-failed-learning','bonus-done']);
   assert.ok(bonusClips.every(c=>/[א-ת]/u.test(c.text)));
 });
 
@@ -118,4 +118,85 @@ test('reduced motion rewards a discrete jump without requiring animated timing',
   assert.equal(jumped.score,1);
   assert.equal(jumpBonus(jumped,true),jumped);
   assert.equal(stepBonus(jumped,.05,true).score,1);
+});
+
+test('a bonus cannot reopen after losing, finishing, or leaving it',()=>{
+  let offer=createBonusOffer();
+  assert.equal(canOpenBonusOffer(offer),true);
+  offer=openBonusOffer(offer,'runner');
+  assert.equal(canOpenBonusOffer(offer),false);
+  assert.equal(openBonusOffer(offer,'insects'),offer);
+  const closed=closeBonusOffer(offer);
+  assert.equal(closed.used,true);
+  assert.equal(closed.kind,null);
+  assert.equal(canOpenBonusOffer(closed),false);
+  assert.equal(openBonusOffer(closed,'runner'),closed);
+  assert.equal(closeBonusOffer(closed),closed);
+});
+test('a new learning task unlocks one new round and preserves the game rotation',()=>{
+  const take=createBonusRotation();
+  const completed=closeBonusOffer(openBonusOffer(createBonusOffer(),take(0)));
+  assert.equal(canOpenBonusOffer(completed),false);
+  const nextTask=openBonusOffer(createBonusOffer(),take(0));
+  assert.equal(nextTask.kind,'insects');
+  assert.equal(canOpenBonusOffer(closeBonusOffer(nextTask)),false);
+});
+
+test('runner speeds up gradually with active round time and has a gentle upper limit',()=>{
+  assert.equal(runnerSpeed(0),220);
+  assert.ok(runnerSpeed(5)<runnerSpeed(15));
+  assert.ok(runnerSpeed(15)<runnerSpeed(25));
+  assert.equal(runnerSpeed(25),330);
+  assert.equal(runnerSpeed(100),330);
+  assert.equal(runnerSpeed(-1),220);
+  const distances=[0,12,24].map(time=>{
+    const before={...createBonusGame('runner'),time};
+    const after=stepBonus(before,.05);
+    assert.ok(Math.abs((before.obstacle-after.obstacle)-(before.leaf-after.leaf))<1e-10);
+    return before.obstacle-after.obstacle;
+  });
+  assert.ok(distances[0]<distances[1]&&distances[1]<distances[2]);
+});
+test('accelerating rounds remain jumpable and collectible through the final seconds',()=>{
+  for(const dt of [1/60,1/30,1/20]){
+    let game=createBonusGame('runner');
+    while(game.time<25&&!game.failed){
+      if(game.obstacle<=350&&game.obstacle>170&&game.jump===0)game=jumpBonus(game);
+      game=stepBonus(game,dt);
+    }
+    assert.equal(game.failed,false,`full round at ${dt}s per frame`);
+    assert.equal(game.time,25);
+    assert.ok(game.score>=5,`collectible leaves throughout the round at ${dt}s`);
+  }
+});
+
+test('tapping a friend starts its flight to a flower and cannot count it twice',()=>{
+  const original=createBonusGame('insects');
+  const caught=tapBonusTarget(original,0);
+  assert.equal(caught.rescued.length,1);
+  assert.equal(original.rescued.length,0);
+  assert.deepEqual(insectFlight(caught.rescued[0]),{x:22,y:25});
+  assert.equal(tapBonusTarget(caught,0),caught);
+  const moved=stepBonus(caught,.05);
+  assert.ok(insectFlight(moved.rescued[0]).y>25);
+  assert.deepEqual(insectFlight(caught.rescued[0],true),{x:20,y:83});
+  const arrived={...caught.rescued[0],remaining:0};
+  assert.deepEqual(insectFlight(arrived),{x:20,y:83});
+});
+test('eight friends complete the game after their flights, with no extra taps or rounds',()=>{
+  let game=createBonusGame('insects');
+  for(let n=0;n<insectGoal;n++){
+    game=tapBonusTarget(game,game.targets[0].id);
+    game=stepBonus(game,.01);
+  }
+  assert.equal(game.score,8);
+  assert.equal(game.targets.length,0);
+  assert.equal(bonusFinished(game),false);
+  assert.equal(tapBonusTarget(game,7),game);
+  for(let i=0;i<30;i++)game=stepBonus(game,.05);
+  assert.equal(game.rescued.length,0);
+  assert.equal(bonusFinished(game),true);
+  assert.ok(game.time<25);
+  assert.equal(stepBonus(game,.05),game);
+  assert.equal(canOpenBonusOffer(closeBonusOffer(openBonusOffer(createBonusOffer(),'insects'))),false);
 });

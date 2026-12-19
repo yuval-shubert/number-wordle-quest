@@ -70,5 +70,11 @@
 .bonus-hit-message{display:grid;gap:5px;padding:12px;margin-bottom:12px;background:#ffe3d4;border:3px solid #bd5a43;border-radius:16px;text-align:center;color:#803c2b}.bonus-hit-message strong{font-size:clamp(18px,3vw,25px)}.bonus-hit-message span{font-size:14px}
 .bonus-field-hit{box-shadow:inset 0 0 0 7px #c65e48;background:linear-gradient(#f5e4dd 0%,#f4ebd9 73%,#c8ba84 74%,#ab9e69 100%)}
 .bonus-caterpillar-hit{filter:drop-shadow(0 0 7px #bc5c48);animation:bonus-hit-flash .25s ease-in-out 3 alternate}
-.bonus-retry-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:12px}.bonus-retry-controls .primary{min-width:170px}
+.bonus-finish-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:12px}.bonus-finish-controls .primary{min-width:170px}
 @keyframes bonus-hit-flash{from{opacity:1}to{opacity:.4}}
+
+.bonus-hit-message{position:sticky;top:0;z-index:2}.bonus-hit-message .bonus-finish-controls{margin-top:5px}.bonus-hit-message .primary{min-height:58px;margin:0;padding:12px 24px}
+
+.insect-progress{text-align:center;background:#eff5dc;border-radius:16px;padding:10px;margin:8px 0 12px}.insect-progress strong{display:block;min-height:30px;color:#3b6234;font-size:clamp(16px,3vw,22px)}.insect-goal{display:flex;gap:6px;justify-content:center;margin-top:6px}.insect-goal span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff9;color:#9aab82}.insect-goal-filled{background:#dfecb8!important}
+.insect-destination{position:absolute;top:83%;transform:translate(-50%,-50%);pointer-events:none}.insect-destination .garden-art{width:clamp(64px,11vw,100px);height:clamp(64px,11vw,100px)}
+.insect-rescued{position:absolute;transform:translate(-50%,-50%);width:clamp(76px,12vw,110px);height:clamp(76px,12vw,110px);pointer-events:none;z-index:2;filter:drop-shadow(0 0 8px #f6df6d)}.insect-rescued .garden-art{width:100%;height:100%}.insect-rescued b{position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff7bb;border-radius:14px;color:#527736;padding:3px 9px;font-size:20px}

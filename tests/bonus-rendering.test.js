@@ -7,8 +7,8 @@ import {createServer} from 'vite';
 test('runner renders collection and collision feedback from real game state',async t=>{
   const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false},appType:'custom'});
   try {
-    const {RunnerScene}=await server.ssrLoadModule('/src/BonusReward.tsx');
-    const {createBonusGame,stepBonus}=await server.ssrLoadModule('/src/bonus-game.js');
+    const {RunnerScene,InsectScene,InsectProgress}=await server.ssrLoadModule('/src/BonusReward.tsx');
+    const {createBonusGame,stepBonus,tapBonusTarget}=await server.ssrLoadModule('/src/bonus-game.js');
     const render=game=>renderToStaticMarkup(createElement(RunnerScene,{game}));
     await t.test('a collected leaf disappears from the track and creates a visible +1 effect',()=>{
       const game={...createBonusGame('runner'),jump:.6,leaf:220,obstacle:900};
@@ -32,6 +32,16 @@ test('runner renders collection and collision feedback from real game state',asy
       assert.match(html,/data-runner-effect="hit"/);
       assert.match(html,/#b5513e/);
       assert.doesNotMatch(html,/data-runner-effect="collected"/);
+    });
+    await t.test('insect taps visibly fly to flowers and fill the eight-friend progress indicator',()=>{
+      const caught=stepBonus(tapBonusTarget(createBonusGame('insects'),0),.01);
+      const scene=renderToStaticMarkup(createElement(InsectScene,{game:caught,onTap:()=>{}}));
+      assert.match(scene,/data-insect-flight="0"/);
+      assert.match(scene,/>\+1 ✨<\/b>/);
+      assert.equal((scene.match(/class="insect-destination"/g)||[]).length,3);
+      const progress=renderToStaticMarkup(createElement(InsectProgress,{score:1,celebrating:true}));
+      assert.match(progress,/1 מתוך 8 חברים/);
+      assert.equal((progress.match(/class="insect-goal-filled"/g)||[]).length,1);
     });
     await t.test('caterpillar, leaf and log all use one SVG viewport without nested scaling',()=>{
       const html=render(createBonusGame('runner'));
