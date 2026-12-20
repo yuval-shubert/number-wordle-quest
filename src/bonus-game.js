@@ -1,16 +1,33 @@
+import { playgroundRegistry, playgroundKinds, createPlaygroundState, stepPlayground } from './playground-games.js';
 export const bonusMessages = {
   runner: 'בואו נקפוץ בגינה! נוגעים בכפתור כדי לקפוץ מעל הענפים ולאסוף עלים.',
   insects: 'בואו נעזור לשמונה חברים להגיע לפרחים! נוגעים בפרפרים ובחיפושיות, והם עפים אל הפרחים.',
   failed: 'אופס, נתקלנו בענף! חוזרים ללמוד. אחרי המשימה הבאה מחכה עוד משחק!',
   done: 'איזה יופי! עזרתם לחברים בגינה. עכשיו אפשר להמשיך בהרפתקה.',
 };
-export const bonusClips = Object.entries(bonusMessages).map(([id,text])=>({id:id==='failed'?'bonus-failed-learning':id==='insects'?'bonus-insects-flowers':`bonus-${id}`,text}));
+export const bonusRegistry={
+  runner:{title:'קופצים בגינה',intro:bonusMessages.runner,goal:0,unit:'עלים',art:'runner',reward:'🍃',failure:bonusMessages.failed,failureTitle:'אופס! נתקלנו בענף',success:bonusMessages.done,hint:'קופצים מעל הענף ונוגעים בעלה כדי לאסוף אותו',collected:'אספנו עלה! +1 🍃'},
+  insects:{title:'חברים מעופפים',intro:bonusMessages.insects,goal:8,unit:'חברים',art:'insects',reward:'🦋',success:bonusMessages.done,hint:'נוגעים בחברים ועוזרים להם להגיע לפרחים'},
+  ...playgroundRegistry,
+};
+export const bonusKinds=Object.keys(bonusRegistry);
+export const bonusTimeout='הזמן הסתיים! כל הכבוד על הניסיון. עכשיו ממשיכים ללמוד, ואחרי המשימה הבאה מחכה עוד משחק.';
+export function bonusResult(state){
+  const game=bonusRegistry[state.kind];
+  const success=!state.failed&&(!game.goal||state.score>=game.goal);
+  return {success,title:state.failed?(game.failureTitle??'המשחק הסתיים'):success?'כל הכבוד! המשימה הושלמה!':'הזמן הסתיים — כל הכבוד על הניסיון!',spoken:state.failed?(game.failure??bonusTimeout):success?game.success:bonusTimeout};
+}
+export const bonusClips = [
+  ...Object.entries(bonusMessages).map(([id,text])=>({id:id==='failed'?'bonus-failed-learning':id==='insects'?'bonus-insects-flowers':`bonus-${id}`,text})),
+  ...Object.entries(playgroundRegistry).flatMap(([kind,game])=>['intro','success','failure'].filter(key=>game[key]).map(key=>({id:`bonus-${kind}-${key}`,text:game[key]}))),
+  {id:'bonus-timeout-learning',text:bonusTimeout},
+];
 export const insectGoal=8;
 export function bonusFinished(state) {
-  return state.failed||state.time>=25||(state.kind==='insects'&&state.score>=insectGoal&&state.rescued.length===0);
+  return state.failed||state.time>=25||(state.kind==='insects'&&state.score>=insectGoal&&state.rescued.length===0)||(playgroundKinds.includes(state.kind)&&bonusRegistry[state.kind].goal>0&&state.score>=bonusRegistry[state.kind].goal&&state.effects.length===0);
 }
-export function createBonusGame(kind) {
-  return {kind,time:0,score:0,jump:0,failed:false,leafCollected:false,collectedFor:0,collectX:0,collectY:0,rescued:/** @type {{id:number,x:number,y:number,remaining:number,flower:number}[]} */ ([]),nextId:3,targets:[0,1,2].map(id=>({id,x:22+id*29,y:25+(id%2)*28})),obstacle:960,leaf:960};
+export function createBonusGame(kind,random=Math.random) {
+  return {...createPlaygroundState(kind,random),kind,time:0,score:0,jump:0,failed:false,leafCollected:false,collectedFor:0,collectX:0,collectY:0,rescued:/** @type {{id:number,x:number,y:number,remaining:number,flower:number}[]} */ ([]),nextId:3,targets:[0,1,2].map(id=>({id,x:22+id*29,y:25+(id%2)*28})),obstacle:960,leaf:960};
 }
 export function tapBonusTarget(state,id) {
   const target=state.targets.find(t=>t.id===id);
@@ -49,6 +66,7 @@ function overlaps(a,b,padding=0) {
 export function stepBonus(state,seconds,reduced=false) {
   const dt=Math.max(0,Math.min(seconds,0.05));
   if(bonusFinished(state))return state;
+  if(playgroundKinds.includes(state.kind))return stepPlayground(state,dt,reduced);
   let s={...state,time:Math.min(25,state.time+dt),jump:Math.max(0,state.jump-dt),collectedFor:Math.max(0,state.collectedFor-dt)};
   if(s.kind==='insects') {
     s.rescued=state.rescued.map(t=>({...t,remaining:t.remaining-dt})).filter(t=>t.remaining>0);
@@ -68,9 +86,17 @@ export function stepBonus(state,seconds,reduced=false) {
   return s;
 }
 
-export function createBonusRotation() {
-  const rounds=new Map();
-  return child=>{const n=rounds.get(child)||0;rounds.set(child,n+1);return n%2?'insects':'runner';};
+export function createBonusRotation(random=Math.random) {
+  const children=new Map();
+  return child=>{
+    const previous=children.get(child)||{bag:[],last:null};
+    if(!previous.bag.length){
+      previous.bag=[...bonusKinds];
+      for(let i=previous.bag.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[previous.bag[i],previous.bag[j]]=[previous.bag[j],previous.bag[i]];}
+      if(previous.bag[0]===previous.last)[previous.bag[0],previous.bag[1]]=[previous.bag[1],previous.bag[0]];
+    }
+    previous.last=previous.bag.shift();children.set(child,previous);return previous.last;
+  };
 }
 
 export function createBonusOffer() {

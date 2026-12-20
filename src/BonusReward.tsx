@@ -1,8 +1,11 @@
+import { PlaygroundArt, type PlaygroundPicture } from './PlaygroundArt';
+import { PlaygroundScene, PlaygroundProgress, PlaygroundControls, playgroundInput, type BonusKind, type GameInput } from './PlaygroundGames';
+import { playgroundKinds } from './playground-games.js';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { bonusMessages, bonusFinished, insectGoal, insectFlight, createBonusOffer, canOpenBonusOffer, openBonusOffer, closeBonusOffer, createBonusRotation, createBonusGame, runnerLayout, runnerScene, jumpBonus, stepBonus, tapBonusTarget } from './bonus-game.js';
+import { bonusMessages, bonusRegistry, bonusResult, bonusFinished, insectGoal, insectFlight, createBonusOffer, canOpenBonusOffer, openBonusOffer, closeBonusOffer, createBonusRotation, createBonusGame, runnerLayout, runnerScene, jumpBonus, stepBonus, tapBonusTarget } from './bonus-game.js';
 import { CaterpillarArt, GardenArt } from './GardenArt';
 
-type Kind='runner'|'insects';
+type Kind=BonusKind;
 const BonusContext=createContext({child:0,speak:(_text:string)=>{},stop:()=>{},take:():Kind=>'runner'});
 export function BonusProvider({child,onSpeak,onStop,children}:{child:number;onSpeak:(text:string)=>void;onStop:()=>void;children:ReactNode}) {
   const rotation=useRef(createBonusRotation());
@@ -35,27 +38,35 @@ function BonusGame({kind,onSpeak,onStop,onClose}:{kind:Kind;onSpeak:(text:string
   const speakRef=useRef(onSpeak);speakRef.current=onSpeak;
   const stopRef=useRef(onStop);stopRef.current=onStop;
   const done=bonusFinished(game);
+  const meta=bonusRegistry[kind];
+  const outcome=bonusResult(game);
+  const extra=playgroundKinds.includes(kind);
+  const introArt=kind==='runner'?<GardenArt kind="caterpillar" decorative/>:kind==='insects'?<GardenArt kind="butterfly" decorative/>:<PlaygroundArt kind={meta.art as PlaygroundPicture}/>;
   useEffect(()=>{const el=dialog.current;el?.showModal();const media=matchMedia('(prefers-reduced-motion: reduce)');const change=()=>setReduced(media.matches);media.addEventListener('change',change);return()=>{el?.close();media.removeEventListener('change',change);stopRef.current();};},[]);
-  useEffect(()=>{if(done){setPhase(game.failed?'failed':'done');speakRef.current(game.failed?bonusMessages.failed:bonusMessages.done);}},[done,game.failed]);
+  useEffect(()=>{if(done){setPhase(game.failed?'failed':'done');speakRef.current(bonusResult(game).spoken);}},[done,game.failed]);
   useEffect(()=>{if(phase!=='play'||done)return;let frame=0,last=performance.now();function tick(now:number){const dt=(now-last)/1000;last=now;setGame(g=>stepBonus(g,dt,reduced));frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);const hide=()=>{if(document.hidden){setPhase('pause');stopRef.current();}};document.addEventListener('visibilitychange',hide);return()=>{cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',hide);};},[phase,done,reduced]);
   useEffect(()=>{if(phase==='failed'||phase==='done')result.current?.focus();},[phase]);
   function jump(){if(phase==='play')setGame(g=>jumpBonus(g,reduced));}
+  function input(action:GameInput){if(phase==='play'&&!done)setGame(g=>playgroundInput(g,action,reduced));}
   function close(){onStop();onClose();}
   return <dialog ref={dialog} className="bonus-dialog" aria-labelledby="bonus-title" onCancel={e=>{e.preventDefault();close();}} dir="rtl">
-    <div className="bonus-header"><h2 id="bonus-title">{kind==='runner'?'קופצים בגינה':'חברים מעופפים'}</h2><button onClick={close}>חוזרים להרפתקה ✕</button></div>
-    <p>{bonusMessages[kind]}</p>
-    {phase==='ready'?<div className="bonus-intro"><GardenArt kind={kind==='runner'?'caterpillar':'butterfly'} decorative/><p>{kind==='runner'?'קופצים מעל הענפים ותופסים עלים. אם נתקלים בענף, חוזרים ללמוד.':'המשימה: נוגעים ב־8 פרפרים וחיפושיות, ורואים אותם עפים אל הפרחים!'}</p><button className="primary" onClick={()=>{setPhase('play');onSpeak(bonusMessages[kind]);}}>בואו נשחק!</button></div>:phase==='done'?<div ref={result} className="bonus-intro" role="status" tabIndex={-1}><GardenArt kind="flower" decorative/><h3>איזה יופי! עזרתם לגינה לפרוח!</h3><p>אספתם {game.score} {kind==='runner'?'עלים':'חברים'} 🌼</p><button className="primary" onClick={close}>חוזרים להרפתקה ←</button></div>:<>
-      <div className="bonus-meter"><span className={game.collectedFor>0?'bonus-score-earned':''}>{kind==='runner'?`🍃 עלים שאספנו: ${game.score}`:`🦋 ${game.score} / ${insectGoal} חברים`}</span>{phase!=='failed'&&<><span>עוד {Math.ceil(25-game.time)} שניות</span><button onClick={()=>{setPhase(phase==='play'?'pause':'play');onStop();}}>{phase==='pause'?'ממשיכים ▶':'הפסקה ❚❚'}</button></>}</div>
-      {phase==='failed'&&<div ref={result} className="bonus-hit-message" role="status" tabIndex={-1}><strong>אופס! נתקלנו בענף — נפסלנו 🪵</strong><span>נמשיך למשימת הלימוד הבאה, ואז ייפתח משחק נוסף!</span><div className="bonus-finish-controls"><button className="primary" onClick={close}>ממשיכים ללמוד ←</button></div></div>}
+    <div className="bonus-header"><h2 id="bonus-title">{meta.title}</h2><button onClick={close}>חוזרים להרפתקה ✕</button></div>
+    <p>{meta.intro}</p>
+    {phase==='ready'?<div className="bonus-intro">{introArt}<p>{meta.hint}</p><p>משחק קצר אחד, ואז ממשיכים ללמוד.</p><button className="primary" onClick={()=>{setPhase('play');onSpeak(meta.intro);}}>בואו נשחק!</button></div>:phase==='done'?<div ref={result} className="bonus-intro" role="status" tabIndex={-1}>{introArt}<h3>{outcome.title}</h3><p>{outcome.spoken}</p><p>{meta.reward} {game.score} {meta.unit}</p><button className="primary" onClick={close}>ממשיכים ללמוד ←</button></div>:<>
+
+      <div className="bonus-meter"><span className={game.collectedFor>0?'bonus-score-earned':''}>{meta.reward} {game.score}{meta.goal>0?` / ${meta.goal}`:''} {meta.unit}</span>{phase!=='failed'&&<><span>עוד {Math.ceil(25-game.time)} שניות</span><button onClick={()=>{setPhase(phase==='play'?'pause':'play');onStop();}}>{phase==='pause'?'ממשיכים ▶':'הפסקה ❚❚'}</button></>}</div>
+      {phase==='failed'&&<div ref={result} className="bonus-hit-message" role="status" tabIndex={-1}><strong>{outcome.title}</strong><span>נמשיך למשימת הלימוד הבאה, ואז ייפתח משחק נוסף!</span><div className="bonus-finish-controls"><button className="primary" onClick={close}>ממשיכים ללמוד ←</button></div></div>}
       {kind==='runner'&&phase!=='failed'&&<div className={`bonus-collection-message ${game.collectedFor>0?'bonus-collection-success':''}`} role="status">{game.collectedFor>0?'🍃 אספנו עלה! +1':reduced?'כל קפיצה אוספת עלה':'קופצים מעל הענף ונוגעים בעלה כדי לאסוף אותו'}</div>}
+      {extra&&!game.failed&&<PlaygroundProgress game={game} reduced={reduced}/>}
       {kind==='insects'&&<InsectProgress score={game.score} celebrating={game.rescued.length>0}/>}
-      <div className={`bonus-field ${phase==='pause'?'bonus-paused':''} ${game.failed?'bonus-field-hit':''}`} aria-label={kind==='runner'?'שביל הקפיצות':'נוגעים בחברים כדי לעזור להם'}>
+      <div className={`bonus-field ${phase==='pause'?'bonus-paused':''} ${game.failed?'bonus-field-hit':''}`} aria-label={meta.title}>
         {kind==='runner'&&<div className="bonus-flowers" aria-hidden="true">{[0,1,2,3,4].map(i=><GardenArt key={i} kind="flower" decorative/>)}</div>}
-        {phase==='pause'?<div className="bonus-pause-message">נחים קצת 🌸</div>:kind==='insects'?<InsectScene game={game} reduced={reduced} onTap={id=>setGame(g=>tapBonusTarget(g,id))}/>:<div className="bonus-runner" role="button" tabIndex={0} aria-label="נוגעים כדי לקפוץ" aria-disabled={done} onPointerDown={e=>{e.preventDefault();jump();}} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();jump();}}}>
+        {phase==='pause'?<div className="bonus-pause-message">נחים קצת 🌸</div>:extra?<PlaygroundScene game={game} reduced={reduced} onInput={input}/>:kind==='insects'?<InsectScene game={game} reduced={reduced} onTap={id=>setGame(g=>tapBonusTarget(g,id))}/>:<div className="bonus-runner" role="button" tabIndex={0} aria-label="נוגעים כדי לקפוץ" aria-disabled={done} onPointerDown={e=>{e.preventDefault();jump();}} onKeyDown={e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();jump();}}}>
           <RunnerScene game={game} reduced={reduced}/>
 
         </div>}
       </div>
+      {extra&&<PlaygroundControls kind={kind} reduced={reduced} onInput={input} disabled={phase!=='play'||done}/>}
       {kind==='runner'&&phase!=='failed'&&<button className="primary bonus-jump" disabled={phase!=='play'} onClick={jump}>קפיצה! ↑</button>}
     </>}
   </dialog>;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBonusGame, jumpBonus, tapBonusTarget, stepBonus, createBonusRotation, createBonusOffer, canOpenBonusOffer, openBonusOffer, closeBonusOffer, insectGoal, insectFlight, bonusFinished, runnerSpeed, runnerLayout, bonusClips } from '../src/bonus-game.js';
+import { createBonusGame, jumpBonus, tapBonusTarget, stepBonus, createBonusRotation, createBonusOffer, canOpenBonusOffer, openBonusOffer, closeBonusOffer, insectGoal, insectFlight, bonusFinished, runnerSpeed, runnerLayout, bonusClips, bonusKinds, bonusRegistry } from '../src/bonus-game.js';
 
 test('each insect scores once even when taps repeat before rendering',()=>{
   const start=createBonusGame('insects');
@@ -100,18 +100,26 @@ test('reduced motion keeps targets stationary and runner scenery still',()=>{
   }
 });
 test('bonus narration is registered with stable IDs and Hebrew text',()=>{
-  assert.deepEqual(bonusClips.map(c=>c.id),['bonus-runner','bonus-insects-flowers','bonus-failed-learning','bonus-done']);
+  assert.deepEqual(bonusClips.slice(0,4).map(c=>c.id),['bonus-runner','bonus-insects-flowers','bonus-failed-learning','bonus-done']);
+  for(const meta of Object.values(bonusRegistry))for(const text of [meta.intro,meta.success,meta.failure].filter(Boolean))assert.ok(bonusClips.some(clip=>clip.text===text));
   assert.ok(bonusClips.every(c=>/[א-ת]/u.test(c.text)));
 });
 
-test('each child alternates independently in the current session',()=>{
-  const take=createBonusRotation();
-  assert.equal(take(0),'runner');
-  assert.equal(take(0),'insects');
-  assert.equal(take(1),'runner');
-  assert.equal(take(0),'runner');
-  assert.equal(take(1),'insects');
-  assert.equal(createBonusRotation()(0),'runner');
+test('each child gets all seven games in a shuffled bag independently',()=>{
+  const take=createBonusRotation(()=>.999);
+  const first=Array.from({length:7},()=>take(0));
+  assert.deepEqual(new Set(first),new Set(bonusKinds));
+  assert.equal(take(1),first[0]);
+  assert.equal(take(1),first[1]);
+  assert.equal(take(0),first[0]);
+});
+test('a reshuffle cannot immediately repeat the last game of the previous bag',()=>{
+  let draws=0;
+  const take=createBonusRotation(()=>draws++===6?0:.999);
+  const first=Array.from({length:7},()=>take(0));
+  const second=Array.from({length:7},()=>take(0));
+  assert.notEqual(second[0],first[6]);
+  assert.deepEqual(new Set(second),new Set(bonusKinds));
 });
 test('reduced motion rewards a discrete jump without requiring animated timing',()=>{
   const jumped=jumpBonus(createBonusGame('runner'),true);
@@ -134,7 +142,7 @@ test('a bonus cannot reopen after losing, finishing, or leaving it',()=>{
   assert.equal(closeBonusOffer(closed),closed);
 });
 test('a new learning task unlocks one new round and preserves the game rotation',()=>{
-  const take=createBonusRotation();
+  const take=createBonusRotation(()=>.999);
   const completed=closeBonusOffer(openBonusOffer(createBonusOffer(),take(0)));
   assert.equal(canOpenBonusOffer(completed),false);
   const nextTask=openBonusOffer(createBonusOffer(),take(0));

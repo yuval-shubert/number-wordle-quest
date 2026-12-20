@@ -14,9 +14,23 @@ Keep the two original explorers or use the profile button → **פרופיל ח�
 
 ## Bonus playground
 
-Each completed letter, whole word, number, or arithmetic exercise offers **למשחק הבונוס**, including garden preparation letters and repeated practice. Learning rewards are saved first; the existing next-task button skips the playground. Each completed learning task permits one bonus round. Losing, finishing, or closing it uses that round; another learning task must be completed to unlock another game.
+Every completed letter, whole word, number, or arithmetic task offers **למשחק הבונוס**, including garden preparation letters and repeated learning practice. Rewards are saved first. Each task unlocks one round: finishing, losing, or closing it returns to learning, with no retries or chain of games.
 
-Twenty-five-second rounds alternate per explorer during the current session: **קופצים בגינה** (tap to jump and collect leaves; speed rises smoothly from 220 to 330 scene units per second over the 25-second round, with pauses excluded) and **חברים מעופפים** (help eight butterflies and ladybugs reach three visible flowers: tap each slowly moving friend to send it flying to a flower, see +1 and fill the eight-flower progress row; finish when all eight arrive or after 25 seconds). Touching a log ends the runner round with Hebrew encouragement and **ממשיכים ללמוד** above the frozen game. There is no retry or reopening a used bonus; finish another learning task for another game. Leaves disappear and award a point when the caterpillar touches them. There is no passing score. Pause, finish early, or return to the same celebration when done. Switching apps pauses the round. Reduced-motion mode keeps insects stationary and rewards discrete jumps without scrolling. Instructions ship as Hebrew recordings for all four voices.
+Seven games are selected from a separate shuffled bag for each explorer. All seven appear once before reshuffling, with no immediate repeat between bags. Selection happens only when Play is pressed; skipping the reward does not consume a selection. The bag resets on page reload; learning progress is preserved.
+
+| Game | Task |
+| --- | --- |
+| קופצים בגינה | Jump over logs and collect leaves. Speed gradually rises from 220 to 330 scene units/second. A collision ends the round. |
+| חברים מעופפים | Tap eight butterflies/ladybugs and watch them fly to flowers, with +1 and an eight-flower progress row. |
+| מאכילים ארנבים | Give carrots to eight rabbits appearing in four burrows. Rabbits visibly receive their carrots and hop away. |
+| הצב בדרך לים | Drag sideways or use arrows to avoid rocks, collect stars, and reach the sea. |
+| הרפתקת הדג הקטן | Drag in the water or use four arrows to collect eight bubbles and avoid jellyfish. |
+| בועות התמנון | Pop eight sparkling star bubbles. Ordinary bubbles pop without points and give a gentle hint. |
+| צוות הגורים המצילים | Steer an original puppy rescue vehicle through three lanes using arrows or swipes. Avoid cones, collect badges, and reach the rescue. |
+
+Rounds last at most 25 active seconds, ending early on completed collection goals or collisions. Timed-out collection tasks receive encouragement without claiming the goal was completed. All games have Hebrew instructions, visible feedback, selected-voice narration, pause/early-exit controls, and automatic background pausing. Reduced-motion mode keeps tapping targets stationary and replaces scrolling obstacle games with three-second route decisions. Pointer positions, drawing and collision checks share the same coordinates.
+
+New games use pure seeded simulations in `src/playground-games.js`, original SVG artwork, and React scenes. The existing runner/insect simulations remain in `src/bonus-game.js`. All recordings ship with the site; no backend or game engine is required.
 
 ## Run locally and open on iPad
 
